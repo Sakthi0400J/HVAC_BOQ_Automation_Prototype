@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HVAC BOQ Generator — RYZON AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#0A0C10;
+    --panel:#12161C;
+    --panel-raised:#171C24;
+    --line:#22303C;
+    --grid:rgba(95,178,232,0.055);
+    --blue:#5FB2E8;
+    --blue-dim:#33587A;
+    --amber:#FF9640;
+    --amber-dim:#8A5A2C;
+    --text:#E9EDF2;
+    --text-dim:#8994A3;
+    --text-faint:#4B5560;
+    --radius:2px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--void);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:40px 40px;
+  }
+
+  ::selection{background:var(--blue-dim); color:#fff;}
+
+  a{color:var(--blue);}
+
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+
+  /* ---------- header ---------- */
+  header.topbar{
+    border-bottom:1px solid var(--line);
+    background:rgba(10,12,16,0.85);
+    backdrop-filter:blur(6px);
+    position:sticky; top:0; z-index:20;
+  }
+  .topbar-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px; max-width:1180px; margin:0 auto;
+  }
+  .wordmark{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600; font-size:15px; letter-spacing:0.04em;
+    display:flex; align-items:center; gap:10px;
+  }
+  .wordmark .dot{width:7px; height:7px; background:var(--blue); border-radius:1px;}
+  .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:0.08em; color:var(--amber);
+    border:1px dashed var(--amber-dim);
+    padding:5px 10px; border-radius:var(--radius);
+    text-transform:uppercase;
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:96px 0 64px;
+    display:grid;
+    grid-template-columns:1.05fr 0.95fr;
+    gap:64px;
+    align-items:start;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--blue); margin-bottom:18px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{content:''; width:22px; height:1px; background:var(--blue);}
+
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:52px; line-height:1.08; letter-spacing:-0.01em;
+    margin:0 0 22px;
+  }
+  h1 em{font-style:normal; color:var(--text-dim);}
+
+  .lede{
+    font-size:16px; line-height:1.65; color:var(--text-dim);
+    max-width:46ch; margin:0 0 36px;
+  }
+
+  .specrow{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .spec-cell{
+    padding:14px 16px;
+    border-right:1px solid var(--line);
+    background:var(--panel);
+  }
+  .spec-cell:last-child{border-right:none;}
+  .spec-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px; letter-spacing:0.1em; color:var(--text-faint);
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .spec-value{font-size:13px; color:var(--text); line-height:1.4;}
+
+  /* ---------- upload sheet ---------- */
+  .sheet{
+    position:relative;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px;
+  }
+  .sheet::before, .sheet::after,
+  .sheet .corner-tl, .sheet .corner-br{
+    content:''; position:absolute; width:14px; height:14px;
+    border-color:var(--blue-dim);
+  }
+  .sheet::before{top:-1px; left:-1px; border-top:2px solid var(--blue); border-left:2px solid var(--blue);}
+  .sheet::after{bottom:-1px; right:-1px; border-bottom:2px solid var(--blue); border-right:2px solid var(--blue);}
+
+  .sheet-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--text-faint); margin-bottom:16px;
+    display:flex; justify-content:space-between;
+  }
+
+  .dropzone{
+    border:1.5px dashed var(--line);
+    border-radius:var(--radius);
+    padding:36px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .18s ease, background .18s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .dropzone.drag{ border-color:var(--blue); background:rgba(95,178,232,0.05); }
+  .dropzone.has-file{ border-color:var(--blue-dim); border-style:solid; }
+
+  .dropzone svg{ margin-bottom:14px; opacity:0.85; }
+
+  .dz-title{font-size:14px; font-weight:500; margin-bottom:4px;}
+  .dz-sub{font-size:12px; color:var(--text-faint);}
+  .dz-filename{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px; color:var(--blue); margin-top:10px; word-break:break-all;
+  }
+
+  input[type=file]{ display:none; }
+
+  .field-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:18px; padding-top:18px; border-top:1px solid var(--line);
+  }
+  .field-label{font-size:12.5px; color:var(--text-dim);}
+  .field-sub{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .field-input{
+    display:flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:13px;
+  }
+  .field-input input{
+    width:64px; background:var(--void); border:1px solid var(--line);
+    color:var(--text); font-family:'JetBrains Mono',monospace; font-size:13px;
+    padding:7px 8px; border-radius:var(--radius); text-align:right;
+  }
+  .field-input input:focus{outline:none; border-color:var(--blue);}
+  .field-input span{color:var(--text-faint);}
+
+  button.generate{
+    width:100%; margin-top:20px;
+    background:var(--blue); color:#081118;
+    border:none; border-radius:var(--radius);
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600; font-size:13px; letter-spacing:0.08em; text-transform:uppercase;
+    padding:14px; cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  button.generate:hover:not(:disabled){ background:#7bc2ef; }
+  button.generate:active:not(:disabled){ transform:translateY(1px); }
+  button.generate:disabled{ background:var(--blue-dim); color:var(--text-faint); cursor:not-allowed; }
+
+  /* ---------- log panel ---------- */
+  .log{
+    margin-top:16px;
+    background:var(--void);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    line-height:1.9;
+    padding:14px 16px;
+    max-height:0;
+    overflow:hidden;
+    opacity:0;
+    transition:max-height .25s ease, opacity .25s ease, padding .25s ease;
+  }
+  .log.open{ max-height:260px; opacity:1; }
+  .log-line{ color:var(--text-faint); display:flex; gap:8px; }
+  .log-line .glyph{ color:var(--blue); flex-shrink:0; }
+  .log-line.done .glyph{ color:#59C88E; }
+  .log-line.error{ color:var(--amber); }
+  .log-line.error .glyph{ color:var(--amber); }
+
+  .download-cta{
+    display:none;
+    margin-top:14px;
+    align-items:center; justify-content:space-between;
+    background:rgba(89,200,142,0.08);
+    border:1px solid #2C5C46;
+    border-radius:var(--radius);
+    padding:14px 16px;
+  }
+  .download-cta.open{ display:flex; }
+  .download-cta .msg{ font-size:12.5px; color:#8FE3B3; }
+  .download-cta a{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.05em;
+    text-transform:uppercase; color:#8FE3B3; text-decoration:none;
+    border:1px solid #2C5C46; padding:8px 12px; border-radius:var(--radius);
+  }
+  .download-cta a:hover{ background:rgba(89,200,142,0.12); }
+
+  /* ---------- scope section ---------- */
+  .scope{
+    padding:80px 0 100px;
+    border-top:1px solid var(--line);
+    margin-top:40px;
+  }
+  .scope-head{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:36px; flex-wrap:wrap; gap:16px; }
+  .scope h2{
+    font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:600; margin:0;
+  }
+  .scope-note{ font-size:12.5px; color:var(--text-faint); max-width:36ch; }
+
+  .scope-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+  }
+  .scope-col{ background:var(--void); padding:24px 26px; }
+  .scope-col h3{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase; margin:0 0 16px;
+  }
+  .scope-col.yes h3{ color:var(--blue); }
+  .scope-col.no h3{ color:var(--amber); }
+  .scope-col ul{ list-style:none; margin:0; padding:0; }
+  .scope-col li{
+    font-size:13.5px; color:var(--text-dim); padding:9px 0;
+    border-top:1px solid var(--line);
+    display:flex; gap:10px;
+  }
+  .scope-col li:first-child{ border-top:none; }
+  .scope-col.yes li::before{ content:'✓'; color:var(--blue); flex-shrink:0; }
+  .scope-col.no li::before{ content:'—'; color:var(--amber); flex-shrink:0; }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:24px 0 40px;
+    font-size:12px; color:var(--text-faint);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+  footer a{ color:var(--text-faint); }
+
+  @media (max-width:860px){
+    .hero{ grid-template-columns:1fr; padding-top:56px; }
+    h1{ font-size:36px; }
+    .specrow{ grid-template-columns:1fr; }
+    .spec-cell{ border-right:none; border-bottom:1px solid var(--line); }
+    .spec-cell:last-child{ border-bottom:none; }
+    .scope-grid{ grid-template-columns:1fr; }
+    .wrap{ padding:0 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="wordmark"><span class="dot"></span>RYZON AI</div>
+    <div class="badge">Prototype build</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Duct layout → priced BOQ</div>
+      <h1>Drawing in.<br><em>Priced BOQ out.</em></h1>
+      <p class="lede">
+        Upload an HVAC duct-layout drawing and get back an editable Bill of
+        Quantities — duct runs, grilles, dampers, elbows and FCU connections
+        pulled straight off the sheet, with quantities linked to rate cells
+        by formula. This is a single-format prototype, not a finished product —
+        see exactly what it reads and what it doesn't below.
+      </p>
+      <div class="specrow">
+        <div class="spec-cell">
+          <div class="spec-label">Reads</div>
+          <div class="spec-value">Vector PDF with a real text layer</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label">Outputs</div>
+          <div class="spec-value">.xlsx, Qty × Rate formulas</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-label">Extracts</div>
+          <div class="spec-value">Duct dia/flow, grilles, VCD, elbows, FCU</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-title"><span>Upload drawing</span><span id="sheetStatus">01 / PDF</span></div>
+
+      <div class="dropzone" id="dropzone">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <rect x="4" y="4" width="32" height="32" rx="2" stroke="#33587A" stroke-width="1.4"/>
+          <path d="M12 24l5-6 4 4 4-8 5 10" stroke="#5FB2E8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="14" cy="13" r="1.6" fill="#5FB2E8"/>
+        </svg>
+        <div class="dz-title">Drop drawing PDF, or click to browse</div>
+        <div class="dz-sub">Vector/text-layer PDFs only — no scans, no DWG/DXF</div>
+        <div class="dz-filename" id="fileName"></div>
+        <input type="file" id="fileInput" accept="application/pdf">
+      </div>
+
+      <div class="field-row">
+        <div>
+          <div class="field-label">Placeholder length for undimensioned runs</div>
+          <div class="field-sub">Used only where no length is printed on the sheet</div>
+        </div>
+        <div class="field-input">
+          <input type="number" id="assumedLength" value="3.0" min="0" step="0.1">
+          <span>m</span>
+        </div>
+      </div>
+
+      <button class="generate" id="generateBtn" disabled>Generate BOQ</button>
+
+      <div class="log" id="log"></div>
+
+      <div class="download-cta" id="downloadCta">
+        <span class="msg">HVAC_BOQ_output.xlsx is ready</span>
+        <a id="downloadLink" download="HVAC_BOQ_output.xlsx">Download</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="scope">
+    <div class="scope-head">
+      <h2>Read scope, stated plainly</h2>
+      <div class="scope-note">This prototype was built against one drawing layout. Straying outside this scope won't fail quietly — it just won't extract anything.</div>
+    </div>
+    <div class="scope-grid">
+      <div class="scope-col yes">
+        <h3>Handles</h3>
+        <ul>
+          <li>Vector PDF with an embedded text layer</li>
+          <li>Duct diameter callouts paired with flow values</li>
+          <li>SCD grille/diffuser schedule tags and neck sizes</li>
+          <li>VCD damper and elbow (bend) counts</li>
+          <li>FCU duct-connection tags with flow</li>
+          <li>Lengths that are actually dimensioned on sheet</li>
+        </ul>
+      </div>
+      <div class="scope-col no">
+        <h3>Does not handle</h3>
+        <ul>
+          <li>Scanned or raster-only PDFs (no OCR)</li>
+          <li>DWG / DXF native CAD files</li>
+          <li>Duct runs with no printed dimension — flagged, not invented</li>
+          <li>Layouts using a different tag/callout convention</li>
+          <li>Rate entry — you price it, the sheet does the math</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>RYZON AI — Kallakurichi, Tamil Nadu · <a href="mailto:ryzonpvt.in@gmail.com">ryzonpvt.in@gmail.com</a></span>
+    <span>Prototype demo — output should be verified against the source drawing before procurement</span>
+  </footer>
+</div>
+
+<script>
+  // Point this at wherever app.py is running.
+  const API_URL = "http://localhost:5000/api/generate";
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const fileNameEl = document.getElementById('fileName');
+  const generateBtn = document.getElementById('generateBtn');
+  const logEl = document.getElementById('log');
+  const downloadCta = document.getElementById('downloadCta');
+  const downloadLink = document.getElementById('downloadLink');
+  const assumedLengthInput = document.getElementById('assumedLength');
+
+  let selectedFile = null;
+
+  dropzone.addEventListener('click', () => fileInput.click());
+
+  ['dragenter', 'dragover'].forEach(evt =>
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); })
+  );
+  ['dragleave', 'drop'].forEach(evt =>
+    dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); })
+  );
+  dropzone.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) setFile(e.target.files[0]);
+  });
+
+  function setFile(f) {
+    if (!f.name.toLowerCase().endsWith('.pdf')) {
+      fileNameEl.textContent = 'Only PDF files are supported.';
+      fileNameEl.style.color = '#FF9640';
+      selectedFile = null;
+      generateBtn.disabled = true;
+      return;
+    }
+    selectedFile = f;
+    fileNameEl.style.color = '#5FB2E8';
+    fileNameEl.textContent = f.name;
+    dropzone.classList.add('has-file');
+    generateBtn.disabled = false;
+    downloadCta.classList.remove('open');
+  }
+
+  function logLine(text, cls) {
+    const line = document.createElement('div');
+    line.className = 'log-line' + (cls ? ' ' + cls : '');
+    line.innerHTML = `<span class="glyph">${cls === 'error' ? '!' : (cls === 'done' ? '✓' : '›')}</span><span>${text}</span>`;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+    return line;
+  }
+
+  const STEPS = [
+    'reading text layer from page 1…',
+    'pairing diameter callouts with flow values…',
+    'matching grille/diffuser schedule tags…',
+    'counting dampers, elbows, FCU tags…',
+    'writing formula-linked workbook…'
+  ];
+
+  async function generate() {
+    if (!selectedFile) return;
+
+    generateBtn.disabled = true;
+    generateBtn.textContent = 'Generating…';
+    downloadCta.classList.remove('open');
+    logEl.innerHTML = '';
+    logEl.classList.add('open');
+
+    let stepIndex = 0;
+    const stepTimer = setInterval(() => {
+      if (stepIndex < STEPS.length) {
+        logLine(STEPS[stepIndex]);
+        stepIndex++;
+      }
+    }, 550);
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('assumed_length', assumedLengthInput.value || '3.0');
+
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: formData });
+
+      clearInterval(stepTimer);
+      while (stepIndex < STEPS.length) { logLine(STEPS[stepIndex]); stepIndex++; }
+
+      if (!res.ok) {
+        let message = 'Extraction failed.';
+        try { const errJson = await res.json(); message = errJson.error || message; } catch (_) {}
+        logLine(message, 'error');
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      downloadLink.href = url;
+      logLine('workbook ready.', 'done');
+      downloadCta.classList.add('open');
+
+    } catch (err) {
+      clearInterval(stepTimer);
+      logLine(`could not reach backend at ${API_URL} — is app.py running?`, 'error');
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.textContent = 'Generate BOQ';
+    }
+  }
+
+  generateBtn.addEventListener('click', generate);
+</script>
+
+</body>
+</html>
